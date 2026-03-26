@@ -12,7 +12,7 @@ interface RawServer {
   description: string | null;
   github_url: string | null;
   homepage_url: string | null;
-  source: "glama" | "pulsemcp" | "awesome-list" | "manual";
+  source: "mcp-registry" | "smithery" | "npm" | "github-search" | "awesome-list" | "docker" | "glama" | "pulsemcp" | "manual";
   tools_count: number;
   tool_descriptions: { name: string; description: string }[];
   mcp_version: string | null;
@@ -106,9 +106,11 @@ interface EcosystemStats {
 // =============================================================================
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN ?? "";
+const SMITHERY_API_KEY = process.env.SMITHERY_API_KEY ?? "";
 const DATA_DIR = path.resolve(process.cwd(), "data");
-const ENRICH_LIMIT = 1000; // Only GitHub-enrich top N by stars
+const ENRICH_LIMIT = 1000;
 const GITHUB_DELAY_MS = 100;
+const GITHUB_SEARCH_DELAY_MS = 2500; // 30 req/min limit
 const BATCH_SIZE = 100;
 
 // =============================================================================
@@ -327,142 +329,384 @@ function githubHeaders(): Record<string, string> {
 }
 
 // =============================================================================
-// Step 1: Fetch servers from Glama API
+// Shared helpers for data fetching
 // =============================================================================
 
 function parseGitHubUrl(url: string): { owner: string; repo: string } | null {
-  const match = url.match(/github\.com\/([^/]+)\/([^/\s#?]+)/);
+  const match = url.match(/github\.com\/([^/]+)\/([^/\s#?)]+)/i);
   if (!match) return null;
-  return { owner: match[1], repo: match[2].replace(/\.git$/, "") };
+  return { owner: match[1], repo: match[2].replace(/\.git$/, "").replace(/\/$/, "") };
 }
 
-async function fetchGlamaServers(): Promise<RawServer[]> {
+function normalizeKey(owner: string, repo: string): string {
+  return `${owner}/${repo}`.toLowerCase().replace(/\.git$/, "");
+}
+
+function extractItems(data: unknown): unknown[] {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === "object") {
+    const d = data as Record<string, unknown>;
+    for (const k of ["servers", "data", "items", "results", "objects", "packages"]) {
+      if (Array.isArray(d[k])) return d[k] as unknown[];
+    }
+  }
+  return [];
+}
+
+function extractToolsFromItem(s: Record<string, unknown>): { name: string; description: string }[] {
+  if (!Array.isArray(s.tools)) return [];
+  return (s.tools as Record<string, unknown>[]).map(t => ({
+    name: String(t.name ?? ""),
+    description: String(t.description ?? ""),
+  }));
+}
+
+// =============================================================================
+// Source 1: Official MCP Registry
+// =============================================================================
+
+async function fetchMCPRegistry(): Promise<RawServer[]> {
   const servers: RawServer[] = [];
   const seen = new Set<string>();
-
-  console.log("Step 1: Fetching servers from Glama API...");
+  console.log("  Source 1: Official MCP Registry...");
 
   try {
-    // Try paginated fetch
-    for (let page = 1; page <= 200; page++) {
-      const url = `https://glama.ai/api/mcp/v1/servers?page=${page}&pageSize=100`;
+    let cursor: string | undefined;
+    let pages = 0;
+    const MAX_PAGES = 100;
+
+    do {
+      const params = new URLSearchParams({ limit: "100" });
+      if (cursor) params.set("cursor", cursor);
+      const url = `https://registry.modelcontextprotocol.io/v0.1/servers?${params}`;
+
       let data: unknown;
-      try {
-        data = await fetchJSON(url);
-      } catch (e) {
-        if (page === 1) throw e; // first page failure = API problem
-        break; // later pages = end of data
+      try { data = await fetchJSON(url); } catch (e) {
+        if (pages === 0) throw e;
+        break;
       }
 
-      // Handle different response shapes
-      let items: unknown[] = [];
-      if (Array.isArray(data)) {
-        items = data;
-      } else if (data && typeof data === "object") {
-        const d = data as Record<string, unknown>;
-        if (Array.isArray(d.servers)) items = d.servers;
-        else if (Array.isArray(d.data)) items = d.data;
-        else if (Array.isArray(d.items)) items = d.items;
-        else if (Array.isArray(d.results)) items = d.results;
-      }
+      const d = data as Record<string, unknown>;
+      const items = extractItems(data);
+      cursor = (d.cursor ?? d.next_cursor ?? d.nextCursor) as string | undefined;
 
       if (items.length === 0) break;
 
       for (const item of items) {
         const s = item as Record<string, unknown>;
         let owner = "", repo = "";
-        const githubUrl = (s.repository_url ?? s.github_url ?? s.url ?? s.githubUrl ?? "") as string;
 
-        if (githubUrl) {
-          const parsed = parseGitHubUrl(githubUrl);
-          if (parsed) {
-            owner = parsed.owner;
-            repo = parsed.repo;
-          }
+        // Try multiple URL fields
+        const repoUrl = String(s.repository ?? s.repository_url ?? s.github_url ?? s.url ?? s.homepage ?? "");
+        if (repoUrl) {
+          const parsed = parseGitHubUrl(repoUrl);
+          if (parsed) { owner = parsed.owner; repo = parsed.repo; }
         }
-
-        if (!owner && s.owner) owner = String(s.owner);
-        if (!repo && s.repo) repo = String(s.repo);
-        if (!owner && s.name && typeof s.name === "string" && s.name.includes("/")) {
-          const [o, r] = s.name.split("/");
-          owner = o;
-          repo = r;
+        // Try name field (e.g., "@owner/repo")
+        if (!owner) {
+          const name = String(s.name ?? s.qualifiedName ?? "");
+          const slashMatch = name.match(/^@?([^/]+)\/([^/]+)$/);
+          if (slashMatch) { owner = slashMatch[1]; repo = slashMatch[2]; }
         }
 
         if (!owner || !repo) continue;
-        const key = `${owner}/${repo}`.toLowerCase();
+        const key = normalizeKey(owner, repo);
         if (seen.has(key)) continue;
         seen.add(key);
 
-        // Extract tools
-        let tools: { name: string; description: string }[] = [];
-        if (Array.isArray(s.tools)) {
-          tools = (s.tools as Record<string, unknown>[]).map(t => ({
-            name: String(t.name ?? ""),
-            description: String(t.description ?? ""),
-          }));
-        }
-
+        const tools = extractToolsFromItem(s);
         servers.push({
-          owner,
-          repo,
-          name: (s.name ?? s.title ?? `${owner}/${repo}`) as string,
-          description: (s.description ?? s.short_description ?? null) as string | null,
-          github_url: githubUrl || `https://github.com/${owner}/${repo}`,
-          homepage_url: (s.homepage ?? s.homepage_url ?? null) as string | null,
-          source: "glama",
-          tools_count: tools.length || (typeof s.tools_count === "number" ? s.tools_count : 0),
+          owner, repo,
+          name: String(s.title ?? s.displayName ?? s.name ?? `${owner}/${repo}`),
+          description: (s.description ?? null) as string | null,
+          github_url: repoUrl.includes("github.com") ? repoUrl : `https://github.com/${owner}/${repo}`,
+          homepage_url: (s.homepage ?? null) as string | null,
+          source: "mcp-registry",
+          tools_count: tools.length || (typeof s.tools_count === "number" ? (s.tools_count as number) : 0),
           tool_descriptions: tools,
-          mcp_version: (s.mcp_version ?? s.mcpVersion ?? null) as string | null,
+          mcp_version: (s.version ?? s.mcp_version ?? null) as string | null,
           transport_type: (s.transport ?? s.transport_type ?? null) as string | null,
         });
       }
 
-      if (page % 10 === 0) console.log(`  Fetched ${servers.length} servers (page ${page})...`);
-
-      // Be respectful
-      await sleep(200);
-    }
+      pages++;
+      if (pages % 10 === 0) console.log(`    ${servers.length} servers (page ${pages})...`);
+      await sleep(500);
+    } while (cursor && pages < MAX_PAGES);
   } catch (e) {
-    console.warn(`  Glama API error: ${e instanceof Error ? e.message : e}`);
+    console.warn(`    MCP Registry error: ${e instanceof Error ? e.message : e}`);
   }
 
-  console.log(`  Fetched ${servers.length} servers from Glama`);
+  console.log(`    MCP Registry: ${servers.length} servers`);
   return servers;
 }
 
-async function fetchAwesomeMCPServers(): Promise<RawServer[]> {
+// =============================================================================
+// Source 2: Smithery API
+// =============================================================================
+
+async function fetchSmithery(): Promise<RawServer[]> {
   const servers: RawServer[] = [];
-  const repos = [
-    "punkpeye/awesome-mcp-servers",
-    "modelcontextprotocol/servers",
-    "wong2/awesome-mcp-servers",
+  const seen = new Set<string>();
+  console.log("  Source 2: Smithery API...");
+
+  const headers: Record<string, string> = {};
+  if (SMITHERY_API_KEY) headers.Authorization = `Bearer ${SMITHERY_API_KEY}`;
+
+  try {
+    for (let page = 1; page <= 100; page++) {
+      const url = `https://registry.smithery.ai/servers?page=${page}&pageSize=100`;
+      let data: unknown;
+      try { data = await fetchJSON(url, headers); } catch (e) {
+        if (page === 1) throw e;
+        break;
+      }
+
+      const items = extractItems(data);
+      if (items.length === 0) break;
+
+      for (const item of items) {
+        const s = item as Record<string, unknown>;
+        let owner = "", repo = "";
+
+        const homepage = String(s.homepage ?? s.repository ?? s.url ?? "");
+        if (homepage) {
+          const parsed = parseGitHubUrl(homepage);
+          if (parsed) { owner = parsed.owner; repo = parsed.repo; }
+        }
+        if (!owner) {
+          const qn = String(s.qualifiedName ?? s.name ?? "");
+          const slashMatch = qn.match(/^@?([^/]+)\/([^/]+)$/);
+          if (slashMatch) { owner = slashMatch[1]; repo = slashMatch[2]; }
+        }
+
+        if (!owner || !repo) continue;
+        const key = normalizeKey(owner, repo);
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        const tools = extractToolsFromItem(s);
+        servers.push({
+          owner, repo,
+          name: String(s.displayName ?? s.qualifiedName ?? s.name ?? `${owner}/${repo}`),
+          description: (s.description ?? null) as string | null,
+          github_url: homepage.includes("github.com") ? homepage : `https://github.com/${owner}/${repo}`,
+          homepage_url: (s.homepage ?? null) as string | null,
+          source: "smithery",
+          tools_count: tools.length || (typeof s.useCount === "number" ? 0 : 0),
+          tool_descriptions: tools,
+          mcp_version: null,
+          transport_type: (s.remote ? "sse" : "stdio") as string | null,
+        });
+      }
+
+      if (page % 10 === 0) console.log(`    ${servers.length} servers (page ${page})...`);
+      await sleep(200);
+    }
+  } catch (e) {
+    console.warn(`    Smithery error: ${e instanceof Error ? e.message : e}`);
+  }
+
+  console.log(`    Smithery: ${servers.length} servers`);
+  return servers;
+}
+
+// =============================================================================
+// Source 3: npm Registry Search
+// =============================================================================
+
+async function fetchNpmServers(): Promise<RawServer[]> {
+  const servers: RawServer[] = [];
+  const seen = new Set<string>();
+  console.log("  Source 3: npm Registry...");
+
+  const queries = [
+    "mcp-server", "mcp+server", "model-context-protocol",
+    "scope:modelcontextprotocol", "keywords:model-context-protocol", "keywords:mcp",
   ];
 
-  console.log("  Trying awesome-mcp-servers lists as fallback...");
-
-  for (const repoPath of repos) {
+  for (const q of queries) {
     try {
-      const data = await fetchJSON(
-        `https://api.github.com/repos/${repoPath}/readme`,
-        githubHeaders()
-      ) as Record<string, unknown>;
+      for (let from = 0; from < 1000; from += 250) {
+        const url = `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(q)}&size=250&from=${from}`;
+        const data = await fetchJSON(url) as Record<string, unknown>;
+        const items = (data.objects ?? []) as Record<string, unknown>[];
+        if (items.length === 0) break;
 
-      if (!data.content) continue;
-      const content = Buffer.from(data.content as string, "base64").toString("utf-8");
+        for (const obj of items) {
+          const pkg = (obj.package ?? obj) as Record<string, unknown>;
+          const links = (pkg.links ?? {}) as Record<string, string>;
+          const repoUrl = links.repository ?? String(pkg.repository ?? "");
 
-      // Parse GitHub URLs from markdown links
-      const urlPattern = /https?:\/\/github\.com\/([^/\s)]+)\/([^/\s)#]+)/g;
+          if (!repoUrl) continue;
+          const parsed = parseGitHubUrl(repoUrl);
+          if (!parsed) continue;
+
+          const key = normalizeKey(parsed.owner, parsed.repo);
+          if (seen.has(key)) continue;
+          seen.add(key);
+
+          servers.push({
+            owner: parsed.owner, repo: parsed.repo,
+            name: String(pkg.name ?? `${parsed.owner}/${parsed.repo}`),
+            description: (pkg.description ?? null) as string | null,
+            github_url: `https://github.com/${parsed.owner}/${parsed.repo}`,
+            homepage_url: links.homepage ?? null,
+            source: "npm",
+            tools_count: 0,
+            tool_descriptions: [],
+            mcp_version: null,
+            transport_type: null,
+          });
+        }
+
+        await sleep(100);
+      }
+    } catch (e) {
+      console.warn(`    npm query "${q}" error: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+
+  console.log(`    npm: ${servers.length} servers`);
+  return servers;
+}
+
+// =============================================================================
+// Source 4: GitHub Search API
+// =============================================================================
+
+async function fetchGitHubSearch(): Promise<RawServer[]> {
+  const servers: RawServer[] = [];
+  const seen = new Set<string>();
+
+  if (!GITHUB_TOKEN) {
+    console.log("  Source 4: GitHub Search — skipped (no GITHUB_TOKEN)");
+    return servers;
+  }
+
+  console.log("  Source 4: GitHub Search...");
+  const headers = githubHeaders();
+
+  const queries = [
+    "topic:mcp-server",
+    "topic:model-context-protocol",
+    "topic:mcp",
+    "mcp+server+in:description+language:TypeScript",
+    "mcp+server+in:description+language:Python",
+    "mcp+server+in:description+language:JavaScript",
+    "mcp+server+in:description+language:Go",
+    "mcp+server+in:description+language:Rust",
+    "mcp-server+in:name",
+    "mcp_server+in:name",
+    "model+context+protocol+server+in:readme",
+  ];
+
+  for (const q of queries) {
+    try {
+      for (let page = 1; page <= 10; page++) {
+        const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=100&page=${page}`;
+        let data: unknown;
+        try { data = await fetchJSON(url, headers); } catch (e) {
+          console.warn(`    GitHub search page ${page} error: ${e instanceof Error ? e.message : e}`);
+          break;
+        }
+
+        const d = data as Record<string, unknown>;
+        const items = (d.items ?? []) as Record<string, unknown>[];
+        if (items.length === 0) break;
+
+        for (const item of items) {
+          const fullName = String(item.full_name ?? "");
+          const parts = fullName.split("/");
+          if (parts.length !== 2) continue;
+          const [owner, repo] = parts;
+
+          const key = normalizeKey(owner, repo);
+          if (seen.has(key)) continue;
+          seen.add(key);
+
+          servers.push({
+            owner, repo,
+            name: fullName,
+            description: (item.description ?? null) as string | null,
+            github_url: String(item.html_url ?? `https://github.com/${fullName}`),
+            homepage_url: (item.homepage ?? null) as string | null,
+            source: "github-search",
+            tools_count: 0,
+            tool_descriptions: [],
+            mcp_version: null,
+            transport_type: null,
+          });
+        }
+
+        await sleep(GITHUB_SEARCH_DELAY_MS);
+      }
+    } catch (e) {
+      console.warn(`    GitHub query "${q}" error: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+
+  console.log(`    GitHub Search: ${servers.length} servers`);
+  return servers;
+}
+
+// =============================================================================
+// Source 5: awesome-mcp-servers GitHub Lists (curated)
+// =============================================================================
+
+async function fetchAwesomeLists(): Promise<RawServer[]> {
+  const servers: RawServer[] = [];
+  const seen = new Set<string>();
+  console.log("  Source 5: awesome-mcp-servers lists...");
+
+  const rawUrls = [
+    "https://raw.githubusercontent.com/punkpeye/awesome-mcp-servers/main/README.md",
+    "https://raw.githubusercontent.com/modelcontextprotocol/servers/main/README.md",
+    "https://raw.githubusercontent.com/wong2/awesome-mcp-servers/main/README.md",
+  ];
+
+  for (const rawUrl of rawUrls) {
+    try {
+      const res = await fetch(rawUrl);
+      if (!res.ok) continue;
+      const content = await res.text();
+
+      // Parse markdown links with GitHub URLs
+      const linkPattern = /\[([^\]]+)\]\((https:\/\/github\.com\/[^/\s)]+\/[^/\s)]+)\)/g;
       let match;
-      const seen = new Set<string>();
+      while ((match = linkPattern.exec(content)) !== null) {
+        const displayName = match[1];
+        const parsed = parseGitHubUrl(match[2]);
+        if (!parsed) continue;
 
-      while ((match = urlPattern.exec(content)) !== null) {
-        const owner = match[1];
-        const repo = match[2].replace(/\.git$/, "");
-        const key = `${owner}/${repo}`.toLowerCase();
+        const key = normalizeKey(parsed.owner, parsed.repo);
         if (seen.has(key)) continue;
         // Skip the awesome-list repos themselves
-        if (key === repoPath.toLowerCase()) continue;
+        if (key.includes("awesome-mcp") || key === "modelcontextprotocol/servers") continue;
+        seen.add(key);
+
+        servers.push({
+          owner: parsed.owner, repo: parsed.repo,
+          name: displayName || `${parsed.owner}/${parsed.repo}`,
+          description: null,
+          github_url: `https://github.com/${parsed.owner}/${parsed.repo}`,
+          homepage_url: null,
+          source: "awesome-list",
+          tools_count: 0,
+          tool_descriptions: [],
+          mcp_version: null,
+          transport_type: null,
+        });
+      }
+
+      // Also grab bare GitHub URLs not in markdown links
+      const barePattern = /https:\/\/github\.com\/([^/\s)]+)\/([^/\s)#"]+)/g;
+      while ((match = barePattern.exec(content)) !== null) {
+        const owner = match[1];
+        const repo = match[2].replace(/\.git$/, "").replace(/\/$/, "");
+        const key = normalizeKey(owner, repo);
+        if (seen.has(key)) continue;
+        if (key.includes("awesome-mcp") || key === "modelcontextprotocol/servers") continue;
         seen.add(key);
 
         servers.push({
@@ -478,37 +722,166 @@ async function fetchAwesomeMCPServers(): Promise<RawServer[]> {
           transport_type: null,
         });
       }
-
-      console.log(`  Found ${servers.length} servers from ${repoPath}`);
-      if (servers.length > 50) break; // Got enough from one source
     } catch (e) {
-      console.warn(`  Could not fetch ${repoPath}: ${e instanceof Error ? e.message : e}`);
+      console.warn(`    awesome-list error: ${e instanceof Error ? e.message : e}`);
     }
   }
 
+  console.log(`    awesome-lists: ${servers.length} servers`);
   return servers;
 }
 
-async function fetchAllServers(): Promise<RawServer[]> {
-  let servers = await fetchGlamaServers();
+// =============================================================================
+// Source 6: Docker Hub MCP Catalog
+// =============================================================================
 
-  if (servers.length < 50) {
-    console.log("  Glama returned few results, trying fallback sources...");
-    const awesomeServers = await fetchAwesomeMCPServers();
+async function fetchDockerHub(): Promise<RawServer[]> {
+  const servers: RawServer[] = [];
+  const seen = new Set<string>();
+  console.log("  Source 6: Docker Hub...");
 
-    // Merge without duplicates
-    const seen = new Set(servers.map(s => `${s.owner}/${s.repo}`.toLowerCase()));
-    for (const s of awesomeServers) {
-      const key = `${s.owner}/${s.repo}`.toLowerCase();
-      if (!seen.has(key)) {
-        servers.push(s);
-        seen.add(key);
+  const queries = ["mcp-server", "mcp+server", "model-context-protocol"];
+
+  for (const q of queries) {
+    try {
+      for (let page = 1; page <= 10; page++) {
+        const url = `https://hub.docker.com/v2/search/repositories/?query=${encodeURIComponent(q)}&page_size=100&page=${page}`;
+        let data: unknown;
+        try { data = await fetchJSON(url); } catch { break; }
+
+        const d = data as Record<string, unknown>;
+        const items = (d.results ?? []) as Record<string, unknown>[];
+        if (items.length === 0) break;
+
+        for (const item of items) {
+          const name = String(item.repo_name ?? item.name ?? "");
+          const desc = String(item.short_description ?? item.description ?? "");
+          // Try to extract GitHub URL from description
+          const parsed = parseGitHubUrl(desc);
+          let owner: string, repo: string;
+
+          if (parsed) {
+            owner = parsed.owner;
+            repo = parsed.repo;
+          } else if (name.includes("/")) {
+            [owner, repo] = name.split("/");
+          } else {
+            // Docker-only entry, use the docker namespace
+            owner = String(item.repo_owner ?? "docker");
+            repo = name;
+          }
+
+          const key = normalizeKey(owner, repo);
+          if (seen.has(key)) continue;
+          seen.add(key);
+
+          servers.push({
+            owner, repo,
+            name: name || `${owner}/${repo}`,
+            description: desc || null,
+            github_url: parsed ? `https://github.com/${owner}/${repo}` : null,
+            homepage_url: null,
+            source: "docker",
+            tools_count: 0,
+            tool_descriptions: [],
+            mcp_version: null,
+            transport_type: null,
+          });
+        }
+
+        await sleep(500);
       }
+    } catch (e) {
+      console.warn(`    Docker Hub error: ${e instanceof Error ? e.message : e}`);
     }
   }
 
-  console.log(`Total servers collected: ${servers.length}`);
+  console.log(`    Docker Hub: ${servers.length} servers`);
   return servers;
+}
+
+// =============================================================================
+// Merge all sources with deduplication
+// =============================================================================
+
+function mergeServers(sourceSets: { name: string; servers: RawServer[] }[]): RawServer[] {
+  const merged = new Map<string, RawServer>();
+
+  for (const { name, servers } of sourceSets) {
+    let added = 0;
+    for (const server of servers) {
+      const key = normalizeKey(server.owner, server.repo);
+
+      if (merged.has(key)) {
+        // Merge: keep richer data
+        const existing = merged.get(key)!;
+        // Prefer longer description
+        if ((server.description?.length ?? 0) > (existing.description?.length ?? 0)) {
+          existing.description = server.description;
+        }
+        // Prefer source with tools
+        if (server.tool_descriptions.length > (existing.tool_descriptions?.length ?? 0)) {
+          existing.tool_descriptions = server.tool_descriptions;
+          existing.tools_count = Math.max(existing.tools_count, server.tools_count);
+        }
+        // Keep homepage if we didn't have one
+        if (!existing.homepage_url && server.homepage_url) {
+          existing.homepage_url = server.homepage_url;
+        }
+        // Keep github_url if we didn't have one
+        if (!existing.github_url && server.github_url) {
+          existing.github_url = server.github_url;
+        }
+        // Keep transport/version info
+        if (!existing.transport_type && server.transport_type) {
+          existing.transport_type = server.transport_type;
+        }
+        if (!existing.mcp_version && server.mcp_version) {
+          existing.mcp_version = server.mcp_version;
+        }
+      } else {
+        merged.set(key, { ...server });
+        added++;
+      }
+    }
+    console.log(`  ${name}: ${servers.length} fetched, ${added} new after dedup`);
+  }
+
+  console.log(`  Total unique servers: ${merged.size}`);
+  return Array.from(merged.values());
+}
+
+async function fetchAllServers(): Promise<RawServer[]> {
+  console.log("Step 1: Fetching servers from all sources...\n");
+
+  // Run sources that don't share rate limits in parallel groups
+  // Group A: Registry + Smithery + npm (independent APIs)
+  const [registryServers, smitheryServers, npmServers] = await Promise.all([
+    fetchMCPRegistry().catch(e => { console.warn(`  Registry failed: ${e}`); return [] as RawServer[]; }),
+    fetchSmithery().catch(e => { console.warn(`  Smithery failed: ${e}`); return [] as RawServer[]; }),
+    fetchNpmServers().catch(e => { console.warn(`  npm failed: ${e}`); return [] as RawServer[]; }),
+  ]);
+
+  // Group B: GitHub search (uses GitHub rate limit)
+  const githubServers = await fetchGitHubSearch().catch(e => { console.warn(`  GitHub Search failed: ${e}`); return [] as RawServer[]; });
+
+  // Group C: awesome-lists + Docker (light requests)
+  const [awesomeServers, dockerServers] = await Promise.all([
+    fetchAwesomeLists().catch(e => { console.warn(`  Awesome lists failed: ${e}`); return [] as RawServer[]; }),
+    fetchDockerHub().catch(e => { console.warn(`  Docker Hub failed: ${e}`); return [] as RawServer[]; }),
+  ]);
+
+  console.log("\n  Merging and deduplicating...");
+  const all = mergeServers([
+    { name: "MCP Registry", servers: registryServers },
+    { name: "Smithery", servers: smitheryServers },
+    { name: "npm", servers: npmServers },
+    { name: "GitHub Search", servers: githubServers },
+    { name: "awesome-lists", servers: awesomeServers },
+    { name: "Docker Hub", servers: dockerServers },
+  ]);
+
+  return all;
 }
 
 // =============================================================================
