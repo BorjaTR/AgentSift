@@ -1,0 +1,21 @@
+{
+  "total_servers": 47,
+  "scanned_count": 47,
+  "grade_distribution": {
+    "A+": 4,
+    "A": 15,
+    "B": 20,
+    "C": 2,
+    "D": 2,
+    "F": 4
+  },
+  "avg_score": 71.1,
+  "avg_security": 71.1,
+  "avg_reliability": 75,
+  "avg_maintenance": 68.5,
+  "avg_documentation": 72,
+  "avg_compliance": 65.3,
+  "security_failing_count": 5,
+  "override_count": 7,
+  "last_updated": "2026-03-26T12:42:29.206Z"
+}

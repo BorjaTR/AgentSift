@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { searchMockServers, MOCK_SERVERS } from "@/lib/mock-data";
-import { Grade } from "@/lib/types";
+import { getServers, searchServers } from "@/lib/data";
+import type { Grade } from "@/lib/types";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   const page = parseInt(searchParams.get("page") ?? "1", 10);
   const limit = Math.min(parseInt(searchParams.get("limit") ?? "20", 10), 100);
 
-  let results = q ? searchMockServers(q) : [...MOCK_SERVERS];
+  let results = q ? searchServers(q) : getServers();
 
   if (grade) {
     results = results.filter((s) => s.grade === grade);

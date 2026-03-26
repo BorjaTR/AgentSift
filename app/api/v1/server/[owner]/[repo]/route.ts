@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
-import { getMockServer, getMockFindings } from "@/lib/mock-data";
+import { getServer } from "@/lib/data";
+import { generateFindings } from "@/lib/findings";
 
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ owner: string; repo: string }> }
 ) {
   const { owner, repo } = await params;
-  const server = getMockServer(owner, repo);
+  const server = getServer(owner, repo);
 
   if (!server) {
     return NextResponse.json(
@@ -15,7 +16,7 @@ export async function GET(
     );
   }
 
-  const findings = getMockFindings(server.id);
+  const findings = generateFindings(server);
 
   return NextResponse.json({
     ...server,

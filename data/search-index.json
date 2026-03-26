@@ -1,0 +1,472 @@
+[
+  {
+    "id": "modelcontextprotocol-servers",
+    "owner": "modelcontextprotocol",
+    "repo": "servers",
+    "name": "MCP Reference Servers",
+    "description": "Official Model Context Protocol reference server implementations",
+    "grade": "A+",
+    "score_overall": 94,
+    "stars": 14200
+  },
+  {
+    "id": "modelcontextprotocol-typescript-sdk",
+    "owner": "modelcontextprotocol",
+    "repo": "typescript-sdk",
+    "name": "MCP TypeScript SDK",
+    "description": "Official TypeScript SDK for building MCP servers and clients",
+    "grade": "A+",
+    "score_overall": 92,
+    "stars": 8900
+  },
+  {
+    "id": "github-github-mcp-server",
+    "owner": "github",
+    "repo": "github-mcp-server",
+    "name": "GitHub MCP Server",
+    "description": "Official GitHub MCP server for repository operations",
+    "grade": "A+",
+    "score_overall": 92,
+    "stars": 9800
+  },
+  {
+    "id": "stripe-agent-toolkit",
+    "owner": "stripe",
+    "repo": "agent-toolkit",
+    "name": "Stripe Agent Toolkit",
+    "description": "MCP server for Stripe payment and billing operations",
+    "grade": "A+",
+    "score_overall": 91,
+    "stars": 3500
+  },
+  {
+    "id": "modelcontextprotocol-server-postgres",
+    "owner": "modelcontextprotocol",
+    "repo": "server-postgres",
+    "name": "PostgreSQL Server",
+    "description": "MCP server for PostgreSQL database operations",
+    "grade": "A",
+    "score_overall": 89,
+    "stars": 6300
+  },
+  {
+    "id": "anthropics-mcp-server-fetch",
+    "owner": "anthropics",
+    "repo": "mcp-server-fetch",
+    "name": "Fetch Server",
+    "description": "MCP server for making HTTP requests and fetching web content",
+    "grade": "A",
+    "score_overall": 87,
+    "stars": 7200
+  },
+  {
+    "id": "openai-openai-mcp-server",
+    "owner": "openai",
+    "repo": "openai-mcp-server",
+    "name": "OpenAI MCP",
+    "description": "MCP bridge for OpenAI API integration",
+    "grade": "A",
+    "score_overall": 86,
+    "stars": 5200
+  },
+  {
+    "id": "microsoft-playwright-mcp",
+    "owner": "microsoft",
+    "repo": "playwright-mcp",
+    "name": "Playwright MCP",
+    "description": "Official Playwright browser automation MCP",
+    "grade": "A",
+    "score_overall": 84,
+    "stars": 4400
+  },
+  {
+    "id": "supabase-mcp-server-supabase",
+    "owner": "supabase",
+    "repo": "mcp-server-supabase",
+    "name": "Supabase Server",
+    "description": "MCP server for Supabase database operations, auth, and storage",
+    "grade": "A",
+    "score_overall": 83,
+    "stars": 5600
+  },
+  {
+    "id": "bravesearch-mcp-server-brave-search",
+    "owner": "bravesearch",
+    "repo": "mcp-server-brave-search",
+    "name": "Brave Search",
+    "description": "MCP server for Brave Search API with web and news results",
+    "grade": "A",
+    "score_overall": 82,
+    "stars": 3400
+  },
+  {
+    "id": "cloudflare-mcp-server-cloudflare",
+    "owner": "cloudflare",
+    "repo": "mcp-server-cloudflare",
+    "name": "Cloudflare Workers MCP",
+    "description": "Deploy and manage Cloudflare Workers via MCP",
+    "grade": "A",
+    "score_overall": 82,
+    "stars": 3200
+  },
+  {
+    "id": "aws-aws-mcp-server",
+    "owner": "aws",
+    "repo": "aws-mcp-server",
+    "name": "AWS MCP",
+    "description": "MCP server for Amazon Web Services integration",
+    "grade": "A",
+    "score_overall": 82,
+    "stars": 4000
+  },
+  {
+    "id": "firebase-mcp-server-firebase",
+    "owner": "firebase",
+    "repo": "mcp-server-firebase",
+    "name": "Firebase MCP",
+    "description": "MCP server for Firebase and Firestore operations",
+    "grade": "A",
+    "score_overall": 81,
+    "stars": 4100
+  },
+  {
+    "id": "langchain-ai-langchain-mcp-adapters",
+    "owner": "langchain-ai",
+    "repo": "langchain-mcp-adapters",
+    "name": "LangChain MCP Adapters",
+    "description": "Bridge between LangChain tools and MCP protocol",
+    "grade": "A",
+    "score_overall": 80,
+    "stars": 4800
+  },
+  {
+    "id": "vercel-mcp-server-vercel",
+    "owner": "vercel",
+    "repo": "mcp-server-vercel",
+    "name": "Vercel MCP",
+    "description": "Deploy and manage Vercel projects via MCP",
+    "grade": "A",
+    "score_overall": 80,
+    "stars": 2900
+  },
+  {
+    "id": "neon-mcp-server-neon",
+    "owner": "neon",
+    "repo": "mcp-server-neon",
+    "name": "Neon MCP",
+    "description": "MCP server for Neon serverless Postgres",
+    "grade": "A",
+    "score_overall": 80,
+    "stars": 2400
+  },
+  {
+    "id": "slack-slack-mcp-server",
+    "owner": "slack",
+    "repo": "slack-mcp-server",
+    "name": "Slack MCP",
+    "description": "MCP server for Slack workspace integration",
+    "grade": "A",
+    "score_overall": 80,
+    "stars": 3000
+  },
+  {
+    "id": "upstash-mcp-server-upstash",
+    "owner": "upstash",
+    "repo": "mcp-server-upstash",
+    "name": "Upstash Server",
+    "description": "MCP server for Upstash Redis and Kafka",
+    "grade": "B",
+    "score_overall": 79,
+    "stars": 2200
+  },
+  {
+    "id": "grafana-mcp-grafana",
+    "owner": "grafana",
+    "repo": "mcp-grafana",
+    "name": "Grafana MCP",
+    "description": "MCP server for Grafana dashboards and alerts",
+    "grade": "A",
+    "score_overall": 79,
+    "stars": 2100
+  },
+  {
+    "id": "docker-docker-mcp",
+    "owner": "docker",
+    "repo": "docker-mcp",
+    "name": "Docker MCP",
+    "description": "MCP server for Docker container management",
+    "grade": "A",
+    "score_overall": 79,
+    "stars": 3600
+  },
+  {
+    "id": "datadog-datadog-mcp",
+    "owner": "datadog",
+    "repo": "datadog-mcp",
+    "name": "Datadog MCP",
+    "description": "MCP server for Datadog monitoring and observability",
+    "grade": "B",
+    "score_overall": 79,
+    "stars": 1500
+  },
+  {
+    "id": "tavily-tavily-mcp",
+    "owner": "tavily",
+    "repo": "tavily-mcp",
+    "name": "Tavily Search",
+    "description": "MCP server for Tavily AI search API integration",
+    "grade": "B",
+    "score_overall": 78,
+    "stars": 3100
+  },
+  {
+    "id": "exa-labs-exa-mcp-server",
+    "owner": "exa-labs",
+    "repo": "exa-mcp-server",
+    "name": "Exa Search Server",
+    "description": "Neural search API integration for MCP",
+    "grade": "B",
+    "score_overall": 78,
+    "stars": 2400
+  },
+  {
+    "id": "linear-linear-mcp-server",
+    "owner": "linear",
+    "repo": "linear-mcp-server",
+    "name": "Linear MCP",
+    "description": "MCP server for Linear project management",
+    "grade": "B",
+    "score_overall": 78,
+    "stars": 2600
+  },
+  {
+    "id": "mongodb-mongodb-mcp",
+    "owner": "mongodb",
+    "repo": "mongodb-mcp",
+    "name": "MongoDB MCP",
+    "description": "MCP server for MongoDB database operations",
+    "grade": "B",
+    "score_overall": 78,
+    "stars": 2800
+  },
+  {
+    "id": "google-google-maps-mcp",
+    "owner": "google",
+    "repo": "google-maps-mcp",
+    "name": "Google Maps MCP",
+    "description": "MCP server for Google Maps and Places API",
+    "grade": "B",
+    "score_overall": 78,
+    "stars": 2200
+  },
+  {
+    "id": "sentry-sentry-mcp",
+    "owner": "sentry",
+    "repo": "sentry-mcp",
+    "name": "Sentry MCP",
+    "description": "MCP server for Sentry error tracking",
+    "grade": "B",
+    "score_overall": 77,
+    "stars": 1900
+  },
+  {
+    "id": "twilio-twilio-mcp",
+    "owner": "twilio",
+    "repo": "twilio-mcp",
+    "name": "Twilio MCP",
+    "description": "MCP server for Twilio communications API",
+    "grade": "B",
+    "score_overall": 77,
+    "stars": 1400
+  },
+  {
+    "id": "shopify-shopify-mcp",
+    "owner": "shopify",
+    "repo": "shopify-mcp",
+    "name": "Shopify MCP",
+    "description": "MCP server for Shopify e-commerce operations",
+    "grade": "B",
+    "score_overall": 77,
+    "stars": 1800
+  },
+  {
+    "id": "auth0-auth0-mcp",
+    "owner": "auth0",
+    "repo": "auth0-mcp",
+    "name": "Auth0 MCP",
+    "description": "MCP server for Auth0 identity management",
+    "grade": "B",
+    "score_overall": 76,
+    "stars": 900
+  },
+  {
+    "id": "prisma-prisma-mcp",
+    "owner": "prisma",
+    "repo": "prisma-mcp",
+    "name": "Prisma MCP",
+    "description": "MCP server for Prisma ORM database operations",
+    "grade": "B",
+    "score_overall": 75,
+    "stars": 1700
+  },
+  {
+    "id": "elastic-elasticsearch-mcp",
+    "owner": "elastic",
+    "repo": "elasticsearch-mcp",
+    "name": "Elasticsearch MCP",
+    "description": "MCP server for Elasticsearch search operations",
+    "grade": "B",
+    "score_overall": 75,
+    "stars": 1600
+  },
+  {
+    "id": "hashicorp-terraform-mcp",
+    "owner": "hashicorp",
+    "repo": "terraform-mcp",
+    "name": "Terraform MCP",
+    "description": "MCP server for Terraform infrastructure as code",
+    "grade": "B",
+    "score_overall": 75,
+    "stars": 2000
+  },
+  {
+    "id": "browserbase-mcp-server-browserbase",
+    "owner": "browserbase",
+    "repo": "mcp-server-browserbase",
+    "name": "Browserbase",
+    "description": "Cloud browser automation MCP server",
+    "grade": "B",
+    "score_overall": 72,
+    "stars": 1800
+  },
+  {
+    "id": "atlassian-jira-mcp",
+    "owner": "atlassian",
+    "repo": "jira-mcp",
+    "name": "Jira MCP",
+    "description": "MCP server for Jira project management",
+    "grade": "B",
+    "score_overall": 72,
+    "stars": 1300
+  },
+  {
+    "id": "jina-ai-mcp-server-jina",
+    "owner": "jina-ai",
+    "repo": "mcp-server-jina",
+    "name": "Jina AI Reader",
+    "description": "MCP server for Jina AI web content reader",
+    "grade": "B",
+    "score_overall": 71,
+    "stars": 1500
+  },
+  {
+    "id": "executeautomation-mcp-playwright",
+    "owner": "executeautomation",
+    "repo": "mcp-playwright",
+    "name": "Playwright Server",
+    "description": "MCP server for browser automation using Playwright",
+    "grade": "B",
+    "score_overall": 69,
+    "stars": 3800
+  },
+  {
+    "id": "punkpeye-mcp-server-notion",
+    "owner": "punkpeye",
+    "repo": "mcp-server-notion",
+    "name": "Notion Server",
+    "description": "MCP server for Notion workspace integration",
+    "grade": "B",
+    "score_overall": 67,
+    "stars": 4200
+  },
+  {
+    "id": "smithery-ai-mcp-fetch-enhanced",
+    "owner": "smithery-ai",
+    "repo": "mcp-fetch-enhanced",
+    "name": "Enhanced Fetch",
+    "description": "Enhanced HTTP fetch with caching and rate limiting",
+    "grade": "B",
+    "score_overall": 65,
+    "stars": 890
+  },
+  {
+    "id": "21st-dev-magic-mcp",
+    "owner": "21st-dev",
+    "repo": "magic-mcp",
+    "name": "Magic MCP",
+    "description": "AI-powered UI component generation MCP server",
+    "grade": "C",
+    "score_overall": 52,
+    "stars": 2800
+  },
+  {
+    "id": "questionable-mcp-no-readme",
+    "owner": "questionable",
+    "repo": "mcp-no-readme",
+    "name": "No Readme Server",
+    "description": "Server with no documentation",
+    "grade": "C",
+    "score_overall": 46,
+    "stars": 350
+  },
+  {
+    "id": "nicobailon-mcp-server-ssh",
+    "owner": "nicobailon",
+    "repo": "mcp-server-ssh",
+    "name": "SSH Server",
+    "description": "MCP server for remote SSH command execution",
+    "grade": "D",
+    "score_overall": 37,
+    "stars": 1200
+  },
+  {
+    "id": "abandoned-proj-mcp-old-tool",
+    "owner": "abandoned-proj",
+    "repo": "mcp-old-tool",
+    "name": "Old Tool Server",
+    "description": "Abandoned MCP server for misc operations",
+    "grade": "D",
+    "score_overall": 37,
+    "stars": 200
+  },
+  {
+    "id": "shady-dev-mcp-scraper-pro",
+    "owner": "shady-dev",
+    "repo": "mcp-scraper-pro",
+    "name": "Scraper Pro",
+    "description": "Web scraping MCP server with proxy rotation",
+    "grade": "F",
+    "score_overall": 22,
+    "stars": 380
+  },
+  {
+    "id": "random-dev2-mcp-database-admin",
+    "owner": "random-dev2",
+    "repo": "mcp-database-admin",
+    "name": "DB Admin",
+    "description": "Full write access database administration MCP",
+    "grade": "F",
+    "score_overall": 21,
+    "stars": 300
+  },
+  {
+    "id": "random-dev-mcp-server-exec",
+    "owner": "random-dev",
+    "repo": "mcp-server-exec",
+    "name": "Exec Server",
+    "description": "MCP server for arbitrary command execution",
+    "grade": "F",
+    "score_overall": 16,
+    "stars": 450
+  },
+  {
+    "id": "unknown-author-mcp-crypto-wallet",
+    "owner": "unknown-author",
+    "repo": "mcp-crypto-wallet",
+    "name": "Crypto Wallet",
+    "description": "MCP server for cryptocurrency wallet operations",
+    "grade": "F",
+    "score_overall": 11,
+    "stars": 120
+  }
+]

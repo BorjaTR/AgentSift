@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import { getMockServer, getMockFindings, getMockScanHistory, MOCK_SERVERS } from "@/lib/mock-data";
+import { getServer, getServers } from "@/lib/data";
+import { generateFindings, generateScanHistory } from "@/lib/findings";
 import { GradeBadge } from "@/components/grade-badge";
 import { ScoreBreakdown } from "@/components/score-breakdown";
 import { ScoreHistory } from "@/components/score-history";
@@ -27,7 +28,7 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { owner, repo } = await params;
-  const server = getMockServer(owner, repo);
+  const server = getServer(owner, repo);
   if (!server) return { title: "Server Not Found" };
   return {
     title: `${server.name ?? `${owner}/${repo}`} — Grade ${server.grade}`,
@@ -39,17 +40,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+export const dynamicParams = true;
+
 export function generateStaticParams() {
-  return MOCK_SERVERS.map((s) => ({ owner: s.owner, repo: s.repo }));
+  const servers = getServers();
+  return servers.slice(0, 1000).map((s) => ({ owner: s.owner, repo: s.repo }));
 }
 
 export default async function ServerDetailPage({ params }: PageProps) {
   const { owner, repo } = await params;
-  const server = getMockServer(owner, repo);
+  const server = getServer(owner, repo);
   if (!server) notFound();
 
-  const findings = getMockFindings(server.id);
-  const history = getMockScanHistory(server.id);
+  const findings = generateFindings(server);
+  const history = generateScanHistory(server);
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-8">

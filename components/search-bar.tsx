@@ -3,9 +3,20 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { searchMockServers } from "@/lib/mock-data";
-import { Server } from "@/lib/types";
+import Fuse from "fuse.js";
 import { GradeBadgeInline } from "@/components/grade-badge";
+import type { Grade } from "@/lib/types";
+
+interface SearchEntry {
+  id: string;
+  owner: string;
+  repo: string;
+  name: string | null;
+  description: string | null;
+  grade: string | null;
+  score_overall: number | null;
+  stars: number;
+}
 
 interface SearchBarProps {
   size?: "default" | "large";
@@ -14,31 +25,65 @@ interface SearchBarProps {
 
 export function SearchBar({ size = "default", className = "" }: SearchBarProps) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Server[]>([]);
+  const [results, setResults] = useState<SearchEntry[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
+  const [fuse, setFuse] = useState<Fuse<SearchEntry> | null>(null);
   const router = useRouter();
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const handleSearch = useCallback((value: string) => {
-    setQuery(value);
-    if (value.length >= 2) {
-      const found = searchMockServers(value).slice(0, 8);
-      setResults(found);
-      setIsOpen(found.length > 0);
-      setSelectedIndex(-1);
-    } else {
-      setResults([]);
-      setIsOpen(false);
-    }
+  // Load search index on mount
+  useEffect(() => {
+    fetch("/api/v1/search-index")
+      .then((res) => res.json())
+      .then((data: SearchEntry[]) => {
+        const f = new Fuse(data, {
+          keys: [
+            { name: "name", weight: 0.4 },
+            { name: "owner", weight: 0.3 },
+            { name: "repo", weight: 0.3 },
+            { name: "description", weight: 0.2 },
+          ],
+          threshold: 0.4,
+          includeScore: true,
+        });
+        setFuse(f);
+      })
+      .catch(() => {
+        // Fallback: search index not available
+      });
   }, []);
 
+  const handleSearch = useCallback(
+    (value: string) => {
+      setQuery(value);
+
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+
+      if (value.length < 2) {
+        setResults([]);
+        setIsOpen(false);
+        return;
+      }
+
+      debounceRef.current = setTimeout(() => {
+        if (fuse) {
+          const found = fuse.search(value, { limit: 8 }).map((r) => r.item);
+          setResults(found);
+          setIsOpen(found.length > 0);
+          setSelectedIndex(-1);
+        }
+      }, 150);
+    },
+    [fuse]
+  );
+
   const navigateToServer = useCallback(
-    (server: Server) => {
+    (entry: SearchEntry) => {
       setIsOpen(false);
       setQuery("");
-      router.push(`/server/${server.owner}/${server.repo}`);
+      router.push(`/server/${entry.owner}/${entry.repo}`);
     },
     [router]
   );
@@ -84,7 +129,6 @@ export function SearchBar({ size = "default", className = "" }: SearchBarProps) 
           }`}
         />
         <input
-          ref={inputRef}
           type="text"
           placeholder="Search any MCP server..."
           value={query}
@@ -99,27 +143,27 @@ export function SearchBar({ size = "default", className = "" }: SearchBarProps) 
 
       {isOpen && results.length > 0 && (
         <div className="absolute z-50 mt-1 w-full rounded-lg border border-border bg-background shadow-lg">
-          {results.map((server, idx) => (
+          {results.map((entry, idx) => (
             <button
-              key={server.id}
-              onClick={() => navigateToServer(server)}
+              key={entry.id}
+              onClick={() => navigateToServer(entry)}
               className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/50 transition-colors ${
                 idx === selectedIndex ? "bg-muted/50" : ""
               } ${idx === 0 ? "rounded-t-lg" : ""} ${
                 idx === results.length - 1 ? "rounded-b-lg" : ""
               }`}
             >
-              {server.grade && <GradeBadgeInline grade={server.grade} />}
+              {entry.grade && <GradeBadgeInline grade={entry.grade as Grade} />}
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-medium truncate">
-                  {server.owner}/{server.repo}
+                  {entry.owner}/{entry.repo}
                 </div>
                 <div className="text-xs text-muted-foreground truncate">
-                  {server.description}
+                  {entry.description}
                 </div>
               </div>
               <div className="text-xs text-muted-foreground font-mono">
-                {server.score_overall !== null ? `${server.score_overall}/100` : "—"}
+                {entry.score_overall !== null ? `${entry.score_overall}/100` : "—"}
               </div>
             </button>
           ))}

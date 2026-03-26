@@ -1,24 +1,16 @@
 import { SearchBar } from "@/components/search-bar";
 import { StatsBar } from "@/components/stats-bar";
 import { ServerCard } from "@/components/server-card";
-import { MOCK_SERVERS } from "@/lib/mock-data";
+import { getTopServers, getWorstServers, getRecentScans, getStats } from "@/lib/data";
 import { Shield, ArrowRight, Search, BarChart3, BadgeCheck } from "lucide-react";
 import Link from "next/link";
 
 export default function HomePage() {
-  const trending = [...MOCK_SERVERS]
-    .sort((a, b) => b.stars - a.stars)
-    .slice(0, 6);
-  const recentlyScanned = [...MOCK_SERVERS]
-    .sort(
-      (a, b) =>
-        new Date(b.last_scanned_at ?? 0).getTime() -
-        new Date(a.last_scanned_at ?? 0).getTime()
-    )
-    .slice(0, 6);
-  const worstOffenders = [...MOCK_SERVERS]
+  const stats = getStats();
+  const trending = getTopServers().slice(0, 6);
+  const recentlyScanned = getRecentScans().slice(0, 6);
+  const worstOffenders = getWorstServers()
     .filter((s) => s.grade === "F" || s.grade === "D")
-    .sort((a, b) => (a.score_overall ?? 0) - (b.score_overall ?? 0))
     .slice(0, 4);
 
   return (
@@ -33,7 +25,7 @@ export default function HomePage() {
             </h1>
           </div>
           <p className="text-lg text-muted-foreground mb-8 max-w-xl mx-auto">
-            Quality scores for 17,000+ MCP servers powering AI agents
+            Quality scores for {stats.total_servers.toLocaleString()}+ MCP servers powering AI agents
           </p>
           <SearchBar size="large" className="max-w-2xl mx-auto" />
           <div className="mt-8">

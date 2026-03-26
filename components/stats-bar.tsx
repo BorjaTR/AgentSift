@@ -1,11 +1,13 @@
-import { MOCK_STATS } from "@/lib/mock-data";
+import { getStats } from "@/lib/data";
 import { Shield, Server, AlertTriangle } from "lucide-react";
 
 export function StatsBar() {
-  const stats = MOCK_STATS;
-  const passRate = Math.round(
-    ((stats.grade_a_count + stats.grade_b_count) / stats.scanned_count) * 100
-  );
+  const stats = getStats();
+  const gradeA = (stats.grade_distribution["A+"] ?? 0) + (stats.grade_distribution["A"] ?? 0);
+  const gradeB = stats.grade_distribution["B"] ?? 0;
+  const passRate = stats.scanned_count > 0
+    ? Math.round(((gradeA + gradeB) / stats.scanned_count) * 100)
+    : 0;
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
