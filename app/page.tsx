@@ -1,6 +1,8 @@
 import { SearchBar } from "@/components/search-bar";
 import { StatsBar } from "@/components/stats-bar";
 import { ServerCard } from "@/components/server-card";
+import { LiveScanner } from "@/components/live-scanner";
+import { EmailCapture } from "@/components/email-capture";
 import { getTopServers, getWorstServers, getRecentScans, getStats } from "@/lib/data";
 import { Shield, ArrowRight, Search, BarChart3, BadgeCheck } from "lucide-react";
 import Link from "next/link";
@@ -34,8 +36,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Trending Servers */}
+      {/* Live Scanner */}
       <section className="max-w-6xl mx-auto px-6 py-10">
+        <LiveScanner />
+      </section>
+
+      {/* Trending Servers */}
+      <section className="max-w-6xl mx-auto px-6 py-10 border-t border-border">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold">Trending Servers</h2>
           <Link
@@ -117,6 +124,11 @@ export default function HomePage() {
             </p>
           </div>
         </div>
+      </section>
+
+      {/* Email Capture */}
+      <section className="max-w-6xl mx-auto px-6 py-10 border-t border-border">
+        <EmailCapture />
       </section>
 
       {/* Footer */}

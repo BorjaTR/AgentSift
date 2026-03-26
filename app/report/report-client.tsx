@@ -56,10 +56,22 @@ export function ReportClient({ stats, topServers, gradeDistribution: gd }: Repor
         <h1 className="text-2xl font-bold mt-1 mb-2">
           State of MCP Server Quality
         </h1>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm mb-4">
           An analysis of {stats.total_servers.toLocaleString()} MCP servers
           across the ecosystem.
         </p>
+
+        {/* Executive Summary */}
+        <div className="rounded-lg bg-muted/30 p-4 text-sm text-muted-foreground space-y-1">
+          <p className="font-medium text-foreground">Executive Summary</p>
+          <p>
+            Our scan of {stats.scanned_count.toLocaleString()} MCP servers reveals significant quality gaps
+            across the ecosystem. The average overall score is just {stats.avg_score.toFixed(1)}/100,
+            with security averaging {stats.avg_security.toFixed(1)}/100. {secFailPct}% of servers
+            fail basic security checks. Only {((((gd["A+"] ?? 0) + (gd["A"] ?? 0)) / (stats.scanned_count || 1)) * 100).toFixed(1)}%
+            of servers achieve an A or A+ grade.
+          </p>
+        </div>
       </div>
 
       {/* Key Stats */}
@@ -159,6 +171,27 @@ export function ReportClient({ stats, topServers, gradeDistribution: gd }: Repor
 
       {/* Top Servers */}
       <section className="mb-10">
+        <h2 className="text-lg font-semibold mb-4">Average Scores by Dimension</h2>
+        <div className="rounded-xl border border-border p-6 mb-10">
+          <div className="space-y-3">
+            {[
+              { label: "Security (35%)", avg: stats.avg_security, color: "bg-red-500" },
+              { label: "Reliability (25%)", avg: stats.avg_reliability, color: "bg-sky-500" },
+              { label: "Maintenance (20%)", avg: stats.avg_maintenance, color: "bg-amber-500" },
+              { label: "Documentation (10%)", avg: stats.avg_documentation, color: "bg-green-500" },
+              { label: "Compliance (10%)", avg: stats.avg_compliance, color: "bg-purple-500" },
+            ].map((d) => (
+              <div key={d.label} className="flex items-center gap-3">
+                <span className="text-sm w-44 shrink-0">{d.label}</span>
+                <div className="flex-1 h-4 bg-muted rounded-full overflow-hidden">
+                  <div className={`h-full ${d.color} rounded-full`} style={{ width: `${d.avg}%` }} />
+                </div>
+                <span className="font-mono text-sm w-16 text-right">{d.avg.toFixed(1)}/100</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <h2 className="text-lg font-semibold mb-4">Top-Rated Servers</h2>
         <div className="rounded-xl border border-border overflow-hidden">
           <table className="w-full text-sm">

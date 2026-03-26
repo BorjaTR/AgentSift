@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { Shield, Zap, Wrench, FileText, Scale, AlertTriangle } from "lucide-react";
+import { ScoreCalculator } from "@/components/score-calculator";
 
 export const metadata: Metadata = {
   title: "Scoring Methodology",
@@ -320,6 +321,11 @@ export default function MethodologyPage() {
             );
           })}
         </div>
+      </section>
+
+      {/* Interactive Calculator */}
+      <section className="mb-10">
+        <ScoreCalculator />
       </section>
 
       {/* Contest a Score */}
