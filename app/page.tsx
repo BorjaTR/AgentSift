@@ -1,65 +1,162 @@
-import Image from "next/image";
+import { SearchBar } from "@/components/search-bar";
+import { StatsBar } from "@/components/stats-bar";
+import { ServerCard } from "@/components/server-card";
+import { MOCK_SERVERS } from "@/lib/mock-data";
+import { Shield, ArrowRight, Search, BarChart3, BadgeCheck } from "lucide-react";
+import Link from "next/link";
 
-export default function Home() {
+export default function HomePage() {
+  const trending = [...MOCK_SERVERS]
+    .sort((a, b) => b.stars - a.stars)
+    .slice(0, 6);
+  const recentlyScanned = [...MOCK_SERVERS]
+    .sort(
+      (a, b) =>
+        new Date(b.last_scanned_at ?? 0).getTime() -
+        new Date(a.last_scanned_at ?? 0).getTime()
+    )
+    .slice(0, 6);
+  const worstOffenders = [...MOCK_SERVERS]
+    .filter((s) => s.grade === "F" || s.grade === "D")
+    .sort((a, b) => (a.score_overall ?? 0) - (b.score_overall ?? 0))
+    .slice(0, 4);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="min-h-screen">
+      {/* Hero */}
+      <section className="border-b border-border bg-gradient-to-b from-slate-50 to-white">
+        <div className="max-w-3xl mx-auto px-6 py-16 lg:py-24 text-center">
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <Shield className="h-8 w-8 text-sky-500" />
+            <h1 className="text-3xl lg:text-4xl font-bold tracking-tight text-slate-900">
+              AgentSift
+            </h1>
+          </div>
+          <p className="text-lg text-muted-foreground mb-8 max-w-xl mx-auto">
+            Quality scores for 17,000+ MCP servers powering AI agents
+          </p>
+          <SearchBar size="large" className="max-w-2xl mx-auto" />
+          <div className="mt-8">
+            <StatsBar />
+          </div>
+        </div>
+      </section>
+
+      {/* Trending Servers */}
+      <section className="max-w-6xl mx-auto px-6 py-10">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold">Trending Servers</h2>
+          <Link
+            href="/leaderboard"
+            className="text-sm text-sky-500 hover:text-sky-600 flex items-center gap-1"
+          >
+            View all <ArrowRight className="h-3 w-3" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {trending.map((server) => (
+            <ServerCard key={server.id} server={server} />
+          ))}
+        </div>
+      </section>
+
+      {/* Recently Scanned */}
+      <section className="max-w-6xl mx-auto px-6 py-10 border-t border-border">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold">Recently Scanned</h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {recentlyScanned.map((server) => (
+            <ServerCard key={server.id} server={server} />
+          ))}
+        </div>
+      </section>
+
+      {/* Worst Offenders */}
+      {worstOffenders.length > 0 && (
+        <section className="max-w-6xl mx-auto px-6 py-10 border-t border-border">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-red-600">
+              Worst Offenders
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {worstOffenders.map((server) => (
+              <ServerCard key={server.id} server={server} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* How It Works */}
+      <section className="max-w-6xl mx-auto px-6 py-16 border-t border-border">
+        <h2 className="text-lg font-semibold text-center mb-8">
+          How AgentSift Works
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-3xl mx-auto">
+          <div className="text-center">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-sky-500/10 text-sky-500 mb-3">
+              <Search className="h-5 w-5" />
+            </div>
+            <h3 className="font-semibold text-sm mb-1">1. Scan</h3>
+            <p className="text-xs text-muted-foreground">
+              We analyze source code, dependencies, tool descriptions, and
+              runtime behavior across 5 dimensions.
+            </p>
+          </div>
+          <div className="text-center">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-sky-500/10 text-sky-500 mb-3">
+              <BarChart3 className="h-5 w-5" />
+            </div>
+            <h3 className="font-semibold text-sm mb-1">2. Score</h3>
+            <p className="text-xs text-muted-foreground">
+              Each server receives a composite score (0-100) and letter grade
+              (A+ through F) based on weighted dimensions.
+            </p>
+          </div>
+          <div className="text-center">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-sky-500/10 text-sky-500 mb-3">
+              <BadgeCheck className="h-5 w-5" />
+            </div>
+            <h3 className="font-semibold text-sm mb-1">3. Certify</h3>
+            <p className="text-xs text-muted-foreground">
+              Display your grade with an embeddable badge. Build trust with users
+              and meet compliance requirements.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-border bg-slate-50">
+        <div className="max-w-6xl mx-auto px-6 py-8">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-sky-500" />
+              <span className="font-semibold text-foreground">AgentSift</span>
+              <span>— The Trust Layer for AI Agent Tools</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <Link href="/methodology" className="hover:text-foreground">
+                Methodology
+              </Link>
+              <Link href="/api-docs" className="hover:text-foreground">
+                API
+              </Link>
+              <Link href="/badges" className="hover:text-foreground">
+                Badges
+              </Link>
+              <Link href="/report" className="hover:text-foreground">
+                Report
+              </Link>
+            </div>
+          </div>
+          <p className="text-center text-[10px] text-muted-foreground mt-6">
+            AgentSift is an independent quality authority. Not affiliated with
+            Anthropic, OpenAI, or any MCP server provider.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </footer>
     </div>
   );
 }
